@@ -58,7 +58,11 @@ export function ContactsPanel({ userId }: { userId: string }) {
       void queryClient.invalidateQueries({ queryKey: ["contacts", userId] });
     },
     onError: (error) => {
-      toast.error(error instanceof z.ZodError ? error.issues[0].message : (error as Error).message);
+      toast.error(
+        error instanceof z.ZodError
+          ? (error.issues[0]?.message ?? "Invalid contact")
+          : (error as Error).message,
+      );
     },
   });
 
