@@ -9,12 +9,28 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 
+/** Normalizes Indian local numbers to +91 international format. */
+function normalizePhone(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("+")) return trimmed;
+  const digits = trimmed.replace(/\D/g, "");
+  // 11 digits with a leading 0 (e.g. 09876543210) -> +91 9876543210
+  if (digits.length === 11 && digits.startsWith("0")) return `+91${digits.slice(1)}`;
+  // bare 10-digit Indian mobile (e.g. 9876543210) -> +91 9876543210
+  if (digits.length === 10) return `+91${digits}`;
+  return trimmed;
+}
+
 const contactSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(80),
   phone: z
     .string()
     .trim()
-    .regex(/^\+[1-9]\d{7,14}$/, "Use international format, e.g. +14155550123"),
+    .transform(normalizePhone)
+    .refine(
+      (val) => /^\+91\d{10}$/.test(val) || /^\+[1-9]\d{7,14}$/.test(val),
+      "Enter a 10-digit Indian number (e.g. 9876543210) or full international format (e.g. +919876543210)",
+    ),
   relationship: z.string().trim().max(40).optional(),
 });
 
@@ -128,14 +144,14 @@ export function ContactsPanel({ userId }: { userId: string }) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="c-phone">Phone (international)</Label>
+            <Label htmlFor="c-phone">Phone (Indian or international)</Label>
             <Input
               id="c-phone"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               maxLength={20}
               required
-              placeholder="+14155550123"
+              placeholder="9876543210 or +919876543210"
             />
           </div>
         </div>
