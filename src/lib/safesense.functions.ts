@@ -177,14 +177,22 @@ export const sendEmergencyAlert = createServerFn({ method: "POST" })
               Body: message,
             }),
           });
+          const body = await res.text();
           if (!res.ok) {
-            const body = await res.text();
             console.error(`Twilio send failed [${res.status}]: ${body}`);
-            alertStatus = `SMS failed (${res.status})`;
+            let reason = `${res.status}`;
+            try {
+              const parsed = JSON.parse(body) as { message?: string; code?: number };
+              if (parsed.message) reason = parsed.code ? `${parsed.message} (code ${parsed.code})` : parsed.message;
+            } catch {
+              /* keep status code */
+            }
+            alertStatus = `SMS failed: ${reason}`;
           } else {
             smsSent = true;
             alertStatus = `SMS sent to ${contact.name}`;
           }
+
         } catch (error) {
           console.error(error);
           alertStatus = "SMS failed (network error)";
